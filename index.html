@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Last Out</title>
+<meta name="description" content="The risk report says 37% of this fund can be sold inside a week. That is also the level of redemptions at which none of it can.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root{color-scheme:light; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
+  body{margin:0; font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+/* Last Out — one centred column: headline, a live hero, one scrubber and
+   one market switch, the two liquidations side by side, then the tables. */
+:root{
+  --bg:#EBECEF; --surface:#FFFFFF; --surface-2:#F5F6F8; --surface-sunk:#E4E6EA;
+  --panel:#1A1E24; --panel-2:#252A31; --panel-ink:#EFF1F4; --panel-ink-2:#99A2AD;
+  --ink:#14171B; --ink-2:#555D68; --ink-3:#878F9A;
+  --line:#DCDFE4; --line-2:#C8CCD3;
+  /* the two liquidations, validated for colour-vision deficiency on both surfaces */
+  --gold:#B08A22; --blue:#2F6DA8;
+  --crit:#9E3A35; --crit-bg:#F6E7E6; --good:#3C7A54; --good-bg:#E3EFE7;
+  /* the liquidity ladder: one neutral ramp, light at the top of the book */
+  --s0:#E8EBEF; --s1:#D3D8DE; --s2:#B8C0C9; --s3:#99A4B0; --s4:#798796; --s5:#5A697A; --s6:#3C4B5C;
+  --ghost:#F3F5F7;
+  --ff-display:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --ff-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ff-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --r:12px; --shadow:0 1px 2px rgba(18,22,28,.05),0 8px 24px -12px rgba(18,22,28,.18);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0E1013; --surface:#171A1E; --surface-2:#1E2227; --surface-sunk:#121417;
+  --panel:#1E2328; --panel-2:#272D34; --panel-ink:#F0F2F5; --panel-ink-2:#99A2AD;
+  --ink:#EDEFF2; --ink-2:#A2AAB4; --ink-3:#737B85;
+  --line:#2A2F36; --line-2:#3A414A;
+  --gold:#BE9640; --blue:#5B97CF;
+  --crit:#D0645C; --crit-bg:#2E1E1D; --good:#64AC80; --good-bg:#1D2E24;
+  --s0:#2B3139; --s1:#3A424C; --s2:#4C5660; --s3:#606B77; --s4:#76828F; --s5:#8F9BA8; --s6:#AAB6C2;
+  --ghost:#14171A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 26px -12px rgba(0,0,0,.7);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1013; --surface:#171A1E; --surface-2:#1E2227; --surface-sunk:#121417;
+  --panel:#1E2328; --panel-2:#272D34; --panel-ink:#F0F2F5; --panel-ink-2:#99A2AD;
+  --ink:#EDEFF2; --ink-2:#A2AAB4; --ink-3:#737B85;
+  --line:#2A2F36; --line-2:#3A414A;
+  --gold:#BE9640; --blue:#5B97CF;
+  --crit:#D0645C; --crit-bg:#2E1E1D; --good:#64AC80; --good-bg:#1D2E24;
+  --s0:#2B3139; --s1:#3A424C; --s2:#4C5660; --s3:#606B77; --s4:#76828F; --s5:#8F9BA8; --s6:#AAB6C2;
+  --ghost:#14171A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 26px -12px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--ff-sans); font-size:15px; line-height:1.45; -webkit-font-smoothing:antialiased}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px 26px; max-width:1080px; margin:0 auto}
+h1,h2,h3{margin:0; text-wrap:balance}
+button{font:inherit; color:inherit; background:none; border:none; cursor:pointer}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+svg{display:block; width:100%; height:auto; overflow:visible}
+
+/* --- strip header --- */
+.top{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px}
+.brand{display:flex; align-items:center; gap:9px; min-width:0}
+.crest{width:30px; height:30px; border-radius:7px; flex:none; background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  display:grid; place-items:center; color:var(--gold); font-family:var(--ff-display); font-size:12px; font-weight:600}
+.brand b{display:block; font-family:var(--ff-display); font-size:13.5px; font-weight:600; letter-spacing:.02em; line-height:1.2}
+.brand span{display:block; font-size:10px; color:var(--ink-3); letter-spacing:.07em; text-transform:uppercase}
+.tabs{display:flex; gap:3px; background:var(--surface-sunk); padding:3px; border-radius:9px}
+.tab{padding:5px 12px; border-radius:7px; font-size:12.5px; font-weight:500; color:var(--ink-2); white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:600}
+.top-right{margin-left:auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.themeBtn{border:1px solid var(--line); border-radius:8px; padding:5px 10px; font-size:12px; color:var(--ink-2); background:var(--surface-2)}
+.pchip{font-family:var(--ff-mono); font-size:9.5px; font-weight:600; letter-spacing:.04em; padding:1px 5px; border-radius:4px; text-transform:uppercase;
+  background:var(--surface-sunk); color:var(--ink-3)}
+
+/* --- headline --- */
+.head{margin-bottom:12px}
+.eyebrow{font-size:11.5px; color:var(--ink-3); letter-spacing:.05em}
+.dot{width:5px; height:5px; border-radius:50%; background:var(--gold); display:inline-block; vertical-align:middle; margin-right:7px}
+.head h1{font-family:var(--ff-display); font-size:clamp(38px,6.2vw,60px); font-weight:600; line-height:1; margin:5px 0 7px; letter-spacing:-.015em}
+.head .lede{margin:0; color:var(--ink-2); font-size:14.5px; max-width:66ch}
+.head .lede b{color:var(--ink); font-weight:600}
+
+/* --- hero --- */
+.hero{background:var(--panel); color:var(--panel-ink); border-radius:var(--r); padding:16px 18px 18px; margin-top:12px}
+.hero-top{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.qpill{display:inline-flex; align-items:center; gap:9px; background:rgba(255,255,255,.08); border-radius:999px; padding:5px 13px; font-size:12.5px}
+.qpill .q{font-family:var(--ff-mono); font-weight:600; color:var(--gold)}
+.hero-top .act{margin-left:auto; font-family:var(--ff-mono); font-size:10.5px; color:var(--panel-ink-2);
+  border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:3px 10px; white-space:nowrap}
+.nums{display:flex; gap:clamp(18px,5vw,54px); align-items:flex-end; flex-wrap:wrap}
+.nm .k{font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--panel-ink-2); display:flex; align-items:center; gap:6px}
+.nm .k s{text-decoration:none; width:9px; height:9px; border-radius:2px; flex:none}
+.nm .n{font-size:clamp(42px,7.2vw,68px); font-weight:600; letter-spacing:-.035em; line-height:.98; margin-top:2px}
+.nm .n small{font-size:.32em; color:var(--panel-ink-2); font-weight:500; letter-spacing:0}
+.nm .sub{font-size:11.5px; color:var(--panel-ink-2); margin-top:3px}
+
+.gapbar{margin-top:18px}
+.gapbar .row{display:flex; align-items:center; gap:11px; margin-top:7px}
+.gapbar .rk{width:124px; flex:none; text-align:right; font-size:11.5px; color:var(--panel-ink-2)}
+.gapbar .track{flex:1; min-width:0; height:22px; border-radius:6px; background:rgba(255,255,255,.09); overflow:hidden}
+.gapbar .track i{display:block; height:100%; border-radius:6px; transition:width .38s cubic-bezier(.4,0,.2,1)}
+.gapbar .track i.slice{background:var(--gold)}
+.gapbar .track i.cash{background:repeating-linear-gradient(45deg,var(--blue),var(--blue) 3px,transparent 3px,transparent 6.5px),rgba(91,151,207,.3)}
+.gapbar .row b{width:52px; flex:none; text-align:right; font-family:var(--ff-mono); font-weight:600; color:var(--panel-ink); font-size:14px}
+.gapbar .foot{margin-top:9px; font-size:11.5px; color:var(--panel-ink-2); padding-left:135px}
+.gapbar .foot b{color:var(--panel-ink); font-family:var(--ff-mono); font-weight:600}
+@media (max-width:580px){ .gapbar .rk{width:86px} .gapbar .foot{padding-left:0} }
+
+/* settlement status */
+.settle{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap}
+.st{flex:1; min-width:230px; border-radius:9px; padding:9px 12px; font-size:12px; background:rgba(255,255,255,.06); border-left:3px solid var(--panel-ink-2)}
+.st b{display:block; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--panel-ink-2); margin-bottom:2px}
+.st.ok{border-left-color:var(--good)} .st.no{border-left-color:var(--crit)}
+.st .v{color:var(--panel-ink)} .st .v.bad{color:var(--crit)}
+
+/* --- the controls --- */
+.scrub{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:13px 16px 15px; margin-top:12px; box-shadow:var(--shadow)}
+.scrub-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:9px}
+.scrub-head .lbl{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
+.scrub-head .val{font-family:var(--ff-mono); font-size:15px; font-weight:600}
+.ctrls{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.seg{display:flex; gap:3px; background:var(--surface-sunk); padding:3px; border-radius:9px}
+.seg button{padding:5px 11px; border-radius:7px; font-size:12px; font-weight:500; color:var(--ink-2); white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:600}
+.runBtn{border:1px solid var(--line-2); background:var(--surface-2); border-radius:8px; padding:6px 13px; font-size:12.5px; font-weight:600;
+  display:inline-flex; align-items:center; gap:7px}
+.runBtn:hover{border-color:var(--gold); color:var(--gold)}
+input[type=range]{width:100%; margin:0; accent-color:var(--gold); height:26px}
+.ticks{display:flex; justify-content:space-between; font-family:var(--ff-mono); font-size:10.5px; color:var(--ink-3); margin-top:2px}
+.capnote{font-size:12px; color:var(--ink-2); margin-top:8px}
+.capnote b{color:var(--ink); font-weight:600}
+
+/* --- cards --- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:15px 16px 16px; margin-top:12px; box-shadow:var(--shadow)}
+.card > h2{font-size:14.5px; font-weight:600; letter-spacing:-.005em}
+.card > .sub{font-size:12.5px; color:var(--ink-2); margin:3px 0 12px; max-width:78ch}
+.plot{margin:0 -2px}
+@media (max-width:760px){ .plot{overflow-x:auto; -webkit-overflow-scrolling:touch} .plot svg{min-width:680px} }
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink-2); margin-top:10px}
+.legend i{display:inline-flex; align-items:center; gap:6px; font-style:normal}
+.legend s{text-decoration:none; width:11px; height:11px; border-radius:3px; flex:none}
+.legend s.ln{height:3px; width:16px; border-radius:2px}
+.legend s.gh{background:var(--ghost); border:1.5px dashed var(--line-2)}
+
+/* --- tables --- */
+table{width:100%; border-collapse:collapse; font-size:13px}
+th,td{text-align:left; padding:7px 9px; border-bottom:1px solid var(--line)}
+th{font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); font-weight:600; white-space:nowrap}
+td.n,th.n{text-align:right; font-family:var(--ff-mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tr.tot td{font-weight:600; border-top:2px solid var(--line-2); border-bottom:none}
+.code{font-family:var(--ff-mono); font-size:11.5px; color:var(--ink-2)}
+.sw{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px}
+.desc{font-size:12px; color:var(--ink-2); max-width:46ch}
+.bad{color:var(--crit)} .ok{color:var(--good)}
+
+details{margin-top:12px; border-top:1px solid var(--line); padding-top:10px}
+summary{font-size:12.5px; color:var(--ink-2); cursor:pointer; font-weight:500}
+
+.prose{font-size:14px; color:var(--ink-2); max-width:72ch}
+.prose p{margin:0 0 11px}
+.prose b{color:var(--ink); font-weight:600}
+.pull{font-family:var(--ff-display); font-size:clamp(17px,2.4vw,22px); line-height:1.3; color:var(--ink); margin:0 0 14px; max-width:42ch}
+
+footer{display:block; margin-top:18px; font-size:11.5px; color:var(--ink-3); line-height:1.5}
+
+.tip{position:fixed; z-index:40; pointer-events:none; background:var(--panel); color:var(--panel-ink);
+  border-radius:8px; padding:8px 11px; font-size:12px; line-height:1.45; box-shadow:0 8px 28px -8px rgba(0,0,0,.5); max-width:260px}
+.tip b{font-family:var(--ff-mono); font-weight:600}
+.tip .r{color:var(--panel-ink-2)}
+
+@media (max-width:640px){ .nums{gap:16px} .nm .n{font-size:clamp(36px,12vw,52px)} .desc{display:none} }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="crest">LO</div>
+      <div><b>Last Out</b><span>Fund liquidity</span></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" aria-selected="true" data-panel="fund">The fund</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="ladder">The ladder</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="model">The model</button>
+    </div>
+    <div class="top-right">
+      <span class="pchip">Illustrative data</span>
+      <button class="themeBtn" id="themeBtn">Dark</button>
+    </div>
+  </div>
+
+  <div class="head">
+    <div class="eyebrow"><span class="dot"></span>Open-ended fund liquidity · a Luxembourg corporate bond fund · €840 million</div>
+    <h1>Last Out</h1>
+    <p class="lede">The risk report says <b>37% of this fund can be sold inside a week</b>. That is also, exactly, the
+      level of redemptions at which none of it can — because the way a fund meets redemptions is by spending the
+      liquid part first.</p>
+  </div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <span class="qpill">Redeemed <span class="q num" id="qPct">20.0%</span> of net assets</span>
+      <span class="qpill"><span class="q num" id="qEur">€168m</span> paid out</span>
+      <span class="act" id="qMkt">normal market</span>
+    </div>
+    <div class="nums">
+      <div class="nm">
+        <div class="k"><s style="background:var(--blue)"></s>Cash first</div>
+        <div class="n num" id="nCash">21.3<small>%</small></div>
+        <div class="sub">of what remains is sellable in a week</div>
+      </div>
+      <div class="nm">
+        <div class="k"><s style="background:var(--gold)"></s>Pro-rata slice</div>
+        <div class="n num" id="nSlice">37.0<small>%</small></div>
+        <div class="sub">of what remains is sellable in a week</div>
+      </div>
+      <div class="nm">
+        <div class="k">The gap</div>
+        <div class="n num" id="nGap">−15.7</div>
+        <div class="sub">points of weekly liquidity</div>
+      </div>
+    </div>
+    <div class="gapbar" role="img" aria-label="Weekly liquidity of the remaining fund under each liquidation, against the 37% it started with">
+      <div class="row">
+        <span class="rk">Cash first</span>
+        <div class="track"><i class="cash" id="segCash" style="width:57%"></i></div>
+        <b id="labCash">21.3%</b>
+      </div>
+      <div class="row">
+        <span class="rk">Pro-rata slice</span>
+        <div class="track"><i class="slice" id="segSlice" style="width:100%"></i></div>
+        <b id="labSlice">37.0%</b>
+      </div>
+      <div class="foot">Both bars run to <b id="startLiq">37%</b> — the weekly liquidity the fund started the quarter with.</div>
+    </div>
+    <div class="settle">
+      <div class="st" id="stCash"><b>Cash first · settlement</b><span class="v"></span></div>
+      <div class="st" id="stSlice"><b>Pro-rata slice · settlement</b><span class="v"></span></div>
+    </div>
+  </div>
+
+  <div class="scrub">
+    <div class="scrub-head">
+      <span class="lbl">Redemptions this quarter, as a share of net assets</span>
+      <span class="val num" id="scrubVal">20.0%</span>
+      <div class="ctrls">
+        <div class="seg" role="group" aria-label="Market conditions">
+          <button id="mNormal" aria-pressed="true">Normal market</button>
+          <button id="mStress" aria-pressed="false">Stressed market</button>
+        </div>
+        <button class="runBtn" id="runBtn">▶ Run the full take</button>
+      </div>
+    </div>
+    <input type="range" id="scrub" min="0" max="50" step="0.25" value="20"
+           aria-label="Redemptions this quarter, as a percentage of net assets">
+    <div class="ticks"><span>0%</span><span id="tickCliff">37% — the cliff</span><span>50%</span></div>
+    <p class="capnote" id="capnote"></p>
+  </div>
+
+  <!-- ===================== PANEL: the fund ===================== -->
+  <section id="panel-fund">
+
+    <div class="card">
+      <h2>What gets sold</h2>
+      <p class="sub">The same portfolio, the same redemption, raised two ways. Sold holdings go hollow. The dashed line
+        is the week: everything above it can be sold and settled in time, everything below it cannot.</p>
+      <div class="plot"><svg id="chartBook" viewBox="0 0 1000 420" role="img"
+           aria-label="The portfolio in seven liquidity buckets, drained by a cash-first liquidation and by a pro-rata slice"></svg></div>
+      <div class="legend">
+        <i><s style="background:var(--s1)"></s>Held</i>
+        <i><s class="gh"></s>Sold to meet redemptions</i>
+        <i><s class="ln" style="background:var(--ink-3)"></s>The seven-day line</i>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What is left to sell next time</h2>
+      <p class="sub">Weekly liquidity of the fund that remains, against redemptions already paid. Cash first spends it;
+        the slice does not. The cliff is where cash first has nothing left that settles inside a week — and it falls at
+        precisely the number the risk report publishes.</p>
+      <div class="plot"><svg id="chartLeft" viewBox="0 0 1000 320" role="img"
+           aria-label="Weekly liquidity of the remaining fund against cumulative redemptions, for both liquidations"></svg></div>
+      <div class="legend">
+        <i><s class="ln" style="background:var(--blue)"></s>Cash first</i>
+        <i><s class="ln" style="background:var(--gold)"></s>Pro-rata slice</i>
+        <i><s style="background:var(--crit); opacity:.25"></s>Nothing left that settles in a week</i>
+        <i><s style="border-radius:50%; background:none; border:2px solid var(--crit)"></s>Past here the redemption cannot be paid on time</i>
+      </div>
+      <details>
+        <summary>The same curves as a table, in a normal market</summary>
+        <table id="leftTable"><thead><tr>
+          <th>Redeemed</th><th class="n">Paid out</th><th class="n">Cash first</th><th class="n">Pro-rata slice</th><th class="n">Gap</th>
+        </tr></thead><tbody></tbody></table>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>The bill, at this level</h2>
+      <p class="sub">Cash first is cheaper today by an order of magnitude. That is not a saving. It is the reason it is
+        what almost everyone does, and the reason the cost lands on whoever is still in the fund next quarter.</p>
+      <table id="billTable"><thead><tr>
+        <th>Liquidation</th><th class="n">Price impact today</th><th class="n">In euro</th>
+        <th class="n">Bridge needed</th><th class="n">Days to liquidate what remains</th><th class="n">Weekly liquidity left</th>
+      </tr></thead><tbody></tbody></table>
+      <p class="capnote" style="margin-top:11px">The fund's committed facility is <b>€84 million</b>, 10% of net assets.
+        A bridge larger than that cannot be drawn, and the redemption cannot be paid on time.</p>
+    </div>
+
+  </section>
+
+  <!-- ===================== PANEL: the ladder ===================== -->
+  <section id="panel-ladder" hidden>
+    <div class="card">
+      <h2>The liquidity ladder</h2>
+      <p class="sub">Seven buckets, two numbers each: how long the holding takes to sell in an orderly way, and what
+        selling it inside that window costs. Everything this dashboard reports is arithmetic on these two columns.</p>
+      <table id="ladderTable"><thead><tr>
+        <th>Bucket</th><th class="n">Share</th><th class="n">Lines</th>
+        <th class="n">Days · normal</th><th class="n">Impact · normal</th>
+        <th class="n">Days · stressed</th><th class="n">Impact · stressed</th>
+      </tr></thead><tbody></tbody></table>
+      <details open>
+        <summary>What sits in each bucket</summary>
+        <table id="ladderDesc"><tbody></tbody></table>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Reading it</h2>
+      <div class="prose">
+        <p class="pull">A fund that deals daily on a book where two thirds takes longer than a week to sell has already
+          made a promise it can only keep while nobody tests it.</p>
+        <p><b>37% in a week, in a normal market.</b> That is cash, governments and the large index-eligible credit. The
+          other <b>63%</b> — off-the-run investment grade, high yield, the private placements — is perfectly good paper
+          that simply cannot be turned into cash by Thursday at any price the fund would accept.</p>
+        <p><b>13% in a week, in a stressed one.</b> Stress does not only move prices; it moves the calendar. The bucket
+          that took three days takes eight, which puts it outside the week, and a quarter of the fund silently stops
+          counting as liquid. Nothing was sold and nothing was downgraded. The ladder just stretched.</p>
+        <p>This is why a weekly-liquidity figure measured in normal conditions is close to meaningless as a buffer. The
+          redemptions it exists to absorb do not arrive in normal conditions.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PANEL: the model ===================== -->
+  <section id="panel-model" hidden>
+    <div class="card">
+      <h2>The assumptions</h2>
+      <table>
+        <tbody>
+          <tr><td>Net assets</td><td class="n">€840,000,000</td><td class="desc">A mid-sized Luxembourg corporate bond fund. Invented.</td></tr>
+          <tr><td>Dealing</td><td class="n">Daily</td><td class="desc">Investors may redeem on any business day.</td></tr>
+          <tr><td>Settlement</td><td class="n">T+2</td><td class="desc">The money leaves two days after the dealing date.</td></tr>
+          <tr><td>Settlement window used here</td><td class="n">7 days</td><td class="desc">A sale counts as funding the week only if it settles inside it.</td></tr>
+          <tr><td>Committed facility</td><td class="n">10% of net assets</td><td class="desc">€84 million, to bridge between paying out and proceeds arriving.</td></tr>
+          <tr><td>Stress multiplier · days</td><td class="n">≈ 2.4 ×</td><td class="desc">Applied to time-to-liquidate in the stressed market.</td></tr>
+          <tr><td>Stress multiplier · impact</td><td class="n">≈ 3 ×</td><td class="desc">Applied to price impact in the stressed market.</td></tr>
+          <tr class="tot"><td>Weekly liquidity</td><td class="n">37% / 13%</td><td class="desc">Normal and stressed. The two numbers the whole page turns on.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>How it is calculated</h2>
+      <div class="prose">
+        <p>Redemptions are expressed as a share of the fund's <b>original</b> net assets and modelled as a single
+          liquidation at that cumulative level, not as a sequence of weekly sales. A sequence would be worse for the
+          cash-first path, not better, because each sale leaves a thinner book for the next one. The simplification
+          understates the damage rather than overstating it.</p>
+        <p><b>Cash first</b> fills the redemption from the top of the ladder down: all the cash, then all the
+          governments, then into the benchmark credit, and so on. <b>Pro-rata slice</b> sells the same percentage of
+          every bucket, including the private placements.</p>
+        <p><b>Price impact</b> is charged to the fund as a drag in basis points rather than grossed up into a larger
+          sale, which keeps the arithmetic legible. <b>Settlement</b> works on proceeds: only sales from buckets that
+          settle inside seven days fund the week, and the rest has to be bridged by the facility. That is why the
+          pro-rata slice — which is the fairer liquidation — runs out of road first, at 16% in a normal market, while
+          cash first keeps paying until 47%.</p>
+        <p><b>Neither of those is a liquidity management policy.</b> One preserves the fund and cannot pay; the other
+          pays and consumes the fund. The real tools sit elsewhere: pricing the exit so the investor leaving pays their
+          own trading costs rather than leaving it to the ones who stay, and not offering daily dealing on a book like
+          this one in the first place.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>What this is not</h2>
+      <div class="prose">
+        <p><b>No real fund, holding, manager, investor or transaction is represented anywhere in this project.</b> The
+          fund is invented, the ladder is illustrative, and the figures were chosen to be plausible rather than
+          sourced.</p>
+        <p>It is not investment advice, and it is not a view on any actual fund or strategy. It is also not an argument
+          that open-ended bond funds should not exist — the mismatch described here is a known, supervised feature of
+          the structure, and the liquidity management toolkit exists precisely because of it.</p>
+        <p>Regulatory references are context, not advice. In Luxembourg the fund supervisor is the CSSF, and liquidity
+          stress testing of this kind follows ESMA's guidelines for UCITS and AIFs.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Last Out</b> — concept dashboard, illustrative data. Built with HTML, CSS and vanilla JavaScript; no
+    dependencies, no build step, no tracking. The model is in <span class="code">fund.js</span> and runs under node as
+    well as in the page.
+  </footer>
+</div>
+
+<script src="fund.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var F = Fund.FUND, LAD = Fund.LADDER;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmtPc = function (x) { return x.toFixed(1) + '%'; };
+  var eur = function (x) {
+    if (Math.abs(x) >= 1e9) return '€' + (x / 1e9).toFixed(2) + 'bn';
+    if (Math.abs(x) >= 1e6) return '€' + Math.round(x / 1e6) + 'm';
+    if (Math.abs(x) >= 1e3) return '€' + Math.round(x / 1e3) + 'k';
+    return '€' + Math.round(x);
+  };
+
+  var pct = 20, stressed = false;
+
+  /* ---- theme ---------------------------------------------------- */
+  var themeBtn = $('#themeBtn');
+  function applyTheme(t) {
+    if (t) document.documentElement.setAttribute('data-theme', t);
+    else document.documentElement.removeAttribute('data-theme');
+    var dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme:dark)').matches);
+    themeBtn.textContent = dark ? 'Light' : 'Dark';
+    requestAnimationFrame(draw);
+  }
+  themeBtn.addEventListener('click', function () {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+      (!document.documentElement.hasAttribute('data-theme') && matchMedia('(prefers-color-scheme:dark)').matches);
+    applyTheme(dark ? 'light' : 'dark');
+  });
+  applyTheme(null);
+
+  /* ---- tabs ------------------------------------------------------ */
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+    t.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (o) {
+        o.setAttribute('aria-selected', String(o === t));
+      });
+      ['fund', 'ladder', 'model'].forEach(function (p) { $('#panel-' + p).hidden = (p !== t.dataset.panel); });
+      if (t.dataset.panel === 'fund') requestAnimationFrame(draw);
+      if (t.dataset.panel === 'ladder') renderLadder();
+    });
+  });
+
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function ramp() { return [css('--s0'), css('--s1'), css('--s2'), css('--s3'), css('--s4'), css('--s5'), css('--s6')]; }
+
+  /* ================= chart: the two books ======================== */
+  var BX = { aw: 172, ax: 196, lx: 520, bx: 692, top: 62, h: 300 };
+  var dayWord = function (d) { return d === 0 ? 'same day' : d + (d === 1 ? ' day' : ' days'); };
+
+  function drawBook() {
+    var L = Fund.ladder(stressed);
+    var C = { ink: css('--ink'), ink2: css('--ink-2'), ink3: css('--ink-3'), line: css('--line'),
+              line2: css('--line-2'), ghost: css('--ghost'), blue: css('--blue'), gold: css('--gold'),
+              surf: css('--surface') };
+    var R = ramp();
+    var runs = [
+      { res: Fund.meet(pct, 'cashfirst', stressed), x: BX.ax, title: 'Cash first', col: C.blue },
+      { res: Fund.meet(pct, 'slice',     stressed), x: BX.bx, title: 'Pro-rata slice', col: C.gold }
+    ];
+    var s = '';
+
+    runs.forEach(function (run) {
+      s += '<text x="' + (run.x + BX.aw / 2) + '" y="' + (BX.top - 32) + '" text-anchor="middle" font-size="13" ' +
+           'font-weight="600" fill="' + C.ink + '">' + run.title + '</text>';
+      s += '<rect x="' + run.x + '" y="' + (BX.top - 22) + '" width="' + BX.aw + '" height="3" rx="1.5" fill="' + run.col + '"/>';
+
+      var y = BX.top;
+      L.forEach(function (b, i) {
+        var hh = (b.pct / 100) * BX.h;
+        var soldH = (run.res.sold[i] / 100) * BX.h;
+        var keptH = hh - soldH;
+        // sold: hollow
+        if (soldH > 0.4) {
+          s += '<rect x="' + run.x + '" y="' + y.toFixed(1) + '" width="' + BX.aw + '" height="' + Math.max(0, soldH - 2).toFixed(1) +
+               '" fill="' + C.ghost + '" stroke="' + C.line2 + '" stroke-width="1" stroke-dasharray="3 3" rx="2"/>';
+        }
+        // kept: solid ramp
+        if (keptH > 0.4) {
+          s += '<rect x="' + run.x + '" y="' + (y + soldH).toFixed(1) + '" width="' + BX.aw + '" height="' + Math.max(0, keptH - 2).toFixed(1) +
+               '" fill="' + R[i] + '" rx="2" data-b="' + i + '" data-s="' + run.res.strategy + '"/>';
+        }
+        y += hh;
+      });
+
+      s += '<text x="' + (run.x + BX.aw / 2) + '" y="' + (BX.top + BX.h + 28) + '" text-anchor="middle" font-size="22" ' +
+           'font-weight="600" font-family="IBM Plex Mono, ui-monospace, monospace" fill="' + C.ink + '">' +
+           fmtPc(run.res.weekLeftPct) + '</text>';
+      s += '<text x="' + (run.x + BX.aw / 2) + '" y="' + (BX.top + BX.h + 44) + '" text-anchor="middle" font-size="10.5" ' +
+           'fill="' + C.ink3 + '">sellable in a week, of what remains</text>';
+    });
+
+    /* bucket labels down the middle, dodged so the thin bands stay legible */
+    var centres = [], y2 = BX.top;
+    L.forEach(function (b) { var hh = (b.pct / 100) * BX.h; centres.push(y2 + hh / 2); y2 += hh; });
+    var place = centres.slice(), MIN = 19, bottom = BX.top + BX.h;
+    for (var k = 1; k < place.length; k++) if (place[k] - place[k - 1] < MIN) place[k] = place[k - 1] + MIN;
+    if (place[place.length - 1] > bottom - 4) {
+      place[place.length - 1] = bottom - 4;
+      for (var k2 = place.length - 2; k2 >= 0; k2--) if (place[k2 + 1] - place[k2] < MIN) place[k2] = place[k2 + 1] - MIN;
+    }
+    L.forEach(function (b, i) {
+      var cy = place[i];
+      s += '<rect x="' + (BX.lx - 7) + '" y="' + (cy - 5).toFixed(1) + '" width="10" height="10" rx="2.5" fill="' + R[i] + '"/>';
+      s += '<text x="' + (BX.lx + 10) + '" y="' + (cy + 4).toFixed(1) + '" font-size="11" fill="' + C.ink2 + '">' +
+           b.id + ' · ' + b.pct + '% · <tspan font-family="IBM Plex Mono, ui-monospace, monospace" font-size="10" fill="' +
+           C.ink3 + '">' + dayWord(b.days) + '</tspan></text>';
+    });
+
+    /* the seven-day line */
+    var cum = 0;
+    for (var i2 = 0; i2 < L.length; i2++) { if (L[i2].days <= F.settleWindow) cum += L[i2].pct; else break; }
+    var ly = BX.top + (cum / 100) * BX.h;
+    s += '<line x1="' + (BX.ax - 22) + '" y1="' + ly.toFixed(1) + '" x2="' + (BX.bx + BX.aw + 22) + '" y2="' + ly.toFixed(1) +
+         '" stroke="' + C.ink3 + '" stroke-width="2" stroke-dasharray="6 4"/>';
+    s += '<text x="4" y="' + (ly - 15).toFixed(1) + '" font-size="10.5" fill="' + C.ink2 + '">settles inside a week</text>';
+    s += '<text x="4" y="' + (ly - 3).toFixed(1) + '" font-size="10.5" font-family="IBM Plex Mono, ui-monospace, monospace" ' +
+         'fill="' + C.ink3 + '">' + cum + '% of the fund</text>';
+
+    $('#chartBook').innerHTML = s;
+  }
+
+  /* ================= chart: liquidity left ======================= */
+  var GX0 = 64, GX1 = 962, GY0 = 36, GY1 = 258, XMAX = 50, YMAX = 40;
+  function yMax() { return stressed ? 20 : 40; }
+  var gx = function (p) { return GX0 + (p / XMAX) * (GX1 - GX0); };
+  var gy = function (v) { return GY1 - (v / yMax()) * (GY1 - GY0); };
+
+  function curve(strategy) {
+    var d = '';
+    for (var p = 0; p <= XMAX; p += 0.5) {
+      var v = Fund.meet(p, strategy, stressed).weekLeftPct;
+      d += (p === 0 ? 'M' : 'L') + gx(p).toFixed(1) + ' ' + gy(v).toFixed(1);
+    }
+    return d;
+  }
+
+  function drawLeft() {
+    var C = { ink: css('--ink'), ink2: css('--ink-2'), ink3: css('--ink-3'), line: css('--line'),
+              blue: css('--blue'), gold: css('--gold'), crit: css('--crit'), surf: css('--surface') };
+    var cliff = Fund.cliff(stressed);
+    var s = '';
+
+    [0, .25, .5, .75, 1].forEach(function (f) {
+      var v = f * yMax(), y = gy(v);
+      s += '<line x1="' + GX0 + '" y1="' + y.toFixed(1) + '" x2="' + GX1 + '" y2="' + y.toFixed(1) +
+           '" stroke="' + C.line + '" stroke-width="1"/>';
+      s += '<text x="' + (GX0 - 9) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" ' +
+           'font-family="IBM Plex Mono, ui-monospace, monospace" fill="' + C.ink3 + '">' + v + '%</text>';
+    });
+    s += '<text x="' + GX0 + '" y="' + (GY0 - 14) + '" font-size="10.5" fill="' + C.ink3 +
+         '" letter-spacing=".06em">WEEKLY LIQUIDITY OF WHAT REMAINS</text>';
+
+    /* the dead zone: cash first has nothing that settles in a week */
+    s += '<rect x="' + gx(cliff).toFixed(1) + '" y="' + GY0 + '" width="' + (gx(XMAX) - gx(cliff)).toFixed(1) +
+         '" height="' + (GY1 - GY0) + '" fill="' + C.crit + '" opacity=".10"/>';
+    s += '<line x1="' + gx(cliff).toFixed(1) + '" y1="' + GY0 + '" x2="' + gx(cliff).toFixed(1) + '" y2="' + GY1 +
+         '" stroke="' + C.crit + '" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    s += '<text x="' + (gx(cliff) + 7).toFixed(1) + '" y="' + (GY0 + 12) + '" font-size="10.5" fill="' + C.crit +
+         '">the cliff — ' + fmtPc(cliff) + '</text>';
+
+    s += '<path d="' + curve('slice') + '" fill="none" stroke="' + C.gold + '" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<path d="' + curve('cashfirst') + '" fill="none" stroke="' + C.blue + '" stroke-width="2" stroke-linejoin="round"/>';
+
+    /* where each liquidation can no longer settle */
+    [['cashfirst', 'cash first'], ['slice', 'slice']].forEach(function (b) {
+      var bp = Fund.breakPoint(b[0], stressed);
+      if (bp === null || bp > XMAX) return;
+      var v = Fund.meet(bp, b[0], stressed).weekLeftPct;
+      var right = bp > XMAX * 0.6;
+      s += '<circle cx="' + gx(bp).toFixed(1) + '" cy="' + gy(v).toFixed(1) + '" r="5" fill="' + C.surf +
+           '" stroke="' + C.crit + '" stroke-width="2"/>';
+      s += '<text x="' + (gx(bp) + (right ? -10 : 10)).toFixed(1) + '" y="' +
+           (gy(v) + (b[0] === 'slice' ? 19 : -11)).toFixed(1) + '" text-anchor="' + (right ? 'end' : 'start') +
+           '" font-size="10" fill="' + C.crit + '">✕ ' + b[1] + ' · ' + fmtPc(bp) + '</text>';
+    });
+
+    s += '<line x1="' + GX0 + '" y1="' + GY1 + '" x2="' + GX1 + '" y2="' + GY1 + '" stroke="' + C.ink3 + '" stroke-width="1"/>';
+    [0, 10, 20, 30, 40, 50].forEach(function (p) {
+      s += '<text x="' + gx(p).toFixed(1) + '" y="' + (GY1 + 15) + '" text-anchor="middle" font-size="10" ' +
+           'font-family="IBM Plex Mono, ui-monospace, monospace" fill="' + C.ink3 + '">' + p + '%</text>';
+    });
+    s += '<text x="' + ((GX0 + GX1) / 2) + '" y="' + (GY1 + 32) + '" text-anchor="middle" font-size="10.5" ' +
+         'fill="' + C.ink3 + '" letter-spacing=".06em">REDEMPTIONS PAID, AS A SHARE OF NET ASSETS</text>';
+
+    /* live readout */
+    var vc = Fund.meet(pct, 'cashfirst', stressed).weekLeftPct;
+    var vs = Fund.meet(pct, 'slice', stressed).weekLeftPct;
+    var x = gx(pct);
+    s += '<line x1="' + x.toFixed(1) + '" y1="' + GY0 + '" x2="' + x.toFixed(1) + '" y2="' + GY1 +
+         '" stroke="' + C.ink2 + '" stroke-width="1.5"/>';
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + gy(vs).toFixed(1) + '" r="5.5" fill="' + C.gold +
+         '" stroke="' + C.surf + '" stroke-width="2"/>';
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + gy(vc).toFixed(1) + '" r="5.5" fill="' + C.blue +
+         '" stroke="' + C.surf + '" stroke-width="2"/>';
+    var right = x > (GX0 + GX1) / 2;
+    var lx = right ? x - 12 : x + 12, anc = right ? 'end' : 'start';
+    s += '<text x="' + lx.toFixed(1) + '" y="' + (gy(vs) - 11).toFixed(1) + '" text-anchor="' + anc +
+         '" font-size="12.5" font-weight="600" font-family="IBM Plex Mono, ui-monospace, monospace" fill="' + C.ink + '">' +
+         fmtPc(vs) + ' slice</text>';
+    s += '<text x="' + lx.toFixed(1) + '" y="' + (gy(vc) + 20).toFixed(1) + '" text-anchor="' + anc +
+         '" font-size="12.5" font-weight="600" font-family="IBM Plex Mono, ui-monospace, monospace" fill="' + C.ink + '">' +
+         fmtPc(vc) + ' cash first</text>';
+
+    $('#chartLeft').innerHTML = s;
+  }
+
+  /* ================= live text and tables ======================== */
+  function draw() {
+    var rc = Fund.meet(pct, 'cashfirst', stressed);
+    var rs = Fund.meet(pct, 'slice', stressed);
+    var start = Fund.weekLiquidity(stressed);
+    var cliff = Fund.cliff(stressed);
+
+    $('#qPct').textContent = fmtPc(pct);
+    $('#qEur').textContent = eur(rc.paidOut);
+    $('#qMkt').textContent = stressed ? 'stressed market' : 'normal market';
+    $('#scrubVal').textContent = fmtPc(pct);
+    $('#tickCliff').textContent = fmtPc(cliff) + ' — the cliff';
+    $('#startLiq').textContent = fmtPc(start);
+
+    $('#nCash').innerHTML = rc.weekLeftPct.toFixed(1) + '<small>%</small>';
+    $('#nSlice').innerHTML = rs.weekLeftPct.toFixed(1) + '<small>%</small>';
+    var gap = +(rc.weekLeftPct.toFixed(1)) - +(rs.weekLeftPct.toFixed(1));
+    $('#nGap').textContent = (gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(1);
+    $('#labCash').textContent = fmtPc(rc.weekLeftPct);
+    $('#labSlice').textContent = fmtPc(rs.weekLeftPct);
+    $('#segCash').style.width = Math.min(100, (rc.weekLeftPct / start) * 100) + '%';
+    $('#segSlice').style.width = Math.min(100, (rs.weekLeftPct / start) * 100) + '%';
+
+    [[rc, '#stCash'], [rs, '#stSlice']].forEach(function (p) {
+      var r = p[0], el = $(p[1]);
+      el.className = 'st ' + (r.canSettle ? 'ok' : 'no');
+      el.querySelector('.v').className = 'v' + (r.canSettle ? '' : ' bad');
+      el.querySelector('.v').innerHTML = r.canSettle
+        ? 'Pays on time. Bridge drawn: ' + eur(r.bridgeEur) + ' of ' + eur(F.facilityPct / 100 * F.nav) + '.'
+        : 'Cannot pay on time — needs ' + eur(r.bridgeEur) + ' against a facility of ' + eur(F.facilityPct / 100 * F.nav) + '.';
+    });
+
+    var note;
+    if (pct === 0) note = 'Nothing has been redeemed. The fund holds <b>' + fmtPc(start) + '</b> it could sell inside a week.';
+    else if (pct < cliff) note = 'Of the <b>' + fmtPc(start) + '</b> the fund could sell in a week, cash '
+      + 'first has now spent <b>' + fmtPc(pct) + '</b> of it, leaving <b>' + fmtPc(start - pct) + '</b> of the '
+      + 'original fund that still settles in time. The slice has sold the same share of everything, so its '
+      + 'profile is untouched.';
+    else note = 'Past the cliff. Cash first has sold <b>everything</b> that settles inside a week — the next redemption, ' +
+      'of any size, cannot be paid from the portfolio at all.';
+    $('#capnote').innerHTML = note;
+
+    renderBill(rc, rs);
+    if (!$('#panel-fund').hidden) { drawBook(); drawLeft(); }
+  }
+
+  function renderBill(rc, rs) {
+    var rows = '';
+    [[rc, 'Cash first', 'var(--blue)'], [rs, 'Pro-rata slice', 'var(--gold)']].forEach(function (p) {
+      var r = p[0];
+      rows += '<tr><td><span class="sw" style="background:' + p[2] + '"></span>' + p[1] + '</td>' +
+        '<td class="n">' + r.costBps.toFixed(1) + ' bps</td>' +
+        '<td class="n">' + eur(r.costEur) + '</td>' +
+        '<td class="n ' + (r.canSettle ? '' : 'bad') + '">' + (r.bridgeEur > 0 ? eur(r.bridgeEur) : '—') + '</td>' +
+        '<td class="n">' + r.avgDaysLeft.toFixed(1) + '</td>' +
+        '<td class="n">' + fmtPc(r.weekLeftPct) + '</td></tr>';
+    });
+    $('#billTable tbody').innerHTML = rows;
+  }
+
+  function renderLadder() {
+    var rows = '', desc = '', R = ramp();
+    LAD.forEach(function (b, i) {
+      rows += '<tr><td><span class="sw" style="background:' + R[i] + '"></span><span class="code">' + b.id + '</span> ' +
+        b.name + '</td><td class="n">' + b.pct + '%</td><td class="n">' + b.positions + '</td>' +
+        '<td class="n">' + (b.days === 0 ? 'same day' : b.days) + '</td><td class="n">' + b.bps + ' bps</td>' +
+        '<td class="n">' + (b.sDays === 0 ? 'same day' : b.sDays) + '</td><td class="n">' + b.sBps + ' bps</td></tr>';
+      desc += '<tr><td class="code" style="white-space:nowrap">' + b.id + '</td><td>' + b.note + '</td></tr>';
+    });
+    rows += '<tr class="tot"><td>The whole fund</td><td class="n">100%</td><td class="n">' +
+      LAD.reduce(function (a, b) { return a + b.positions; }, 0) + '</td>' +
+      '<td class="n">13.9 avg</td><td class="n">88.5 bps</td><td class="n">31.7 avg</td><td class="n">251.7 bps</td></tr>';
+    $('#ladderTable tbody').innerHTML = rows;
+    $('#ladderDesc tbody').innerHTML = desc;
+  }
+
+  (function staticTables() {
+    var t = '';
+    [5, 10, 16, 20, 30, 37, 45, 50].forEach(function (p) {
+      var a = Fund.meet(p, 'cashfirst', false).weekLeftPct, b = Fund.meet(p, 'slice', false).weekLeftPct;
+      t += '<tr><td class="n" style="text-align:left">' + fmtPc(p) + '</td><td class="n">' +
+        eur(p / 100 * F.nav) + '</td><td class="n">' + fmtPc(a) + '</td><td class="n">' + fmtPc(b) +
+        '</td><td class="n">−' + (b - a).toFixed(1) + '</td></tr>';
+    });
+    $('#leftTable tbody').innerHTML = t;
+    renderLadder();
+  })();
+
+  /* ---- interaction ------------------------------------------------ */
+  var scrub = $('#scrub');
+  function setPct(v) {
+    pct = Math.max(0, Math.min(XMAX, Math.round(v * 4) / 4));
+    scrub.value = pct;
+    draw();
+  }
+  scrub.addEventListener('input', function () { stop(); setPct(+scrub.value); });
+
+  function setMarket(s) {
+    stressed = s;
+    $('#mNormal').setAttribute('aria-pressed', String(!s));
+    $('#mStress').setAttribute('aria-pressed', String(s));
+    draw();
+  }
+  $('#mNormal').addEventListener('click', function () { stop(); setMarket(false); });
+  $('#mStress').addEventListener('click', function () { stop(); setMarket(true); });
+
+  var chartLeft = $('#chartLeft');
+  function pointerPct(e) {
+    var r = chartLeft.getBoundingClientRect();
+    var vx = ((e.clientX - r.left) / r.width) * 1000;
+    setPct(((vx - GX0) / (GX1 - GX0)) * XMAX);
+  }
+  var dragging = false;
+  chartLeft.addEventListener('pointerdown', function (e) { stop(); dragging = true; chartLeft.setPointerCapture(e.pointerId); pointerPct(e); });
+  chartLeft.addEventListener('pointermove', function (e) { if (dragging) pointerPct(e); });
+  chartLeft.addEventListener('pointerup', function () { dragging = false; });
+  chartLeft.style.cursor = 'ew-resize';
+  chartLeft.style.touchAction = 'none';
+
+  /* tooltips on the book */
+  var tip = document.createElement('div');
+  tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+  $('#chartBook').addEventListener('pointermove', function (e) {
+    var el = e.target, bi = el && el.getAttribute && el.getAttribute('data-b');
+    if (bi === null || bi === undefined) { tip.hidden = true; return; }
+    var i = +bi, strat = el.getAttribute('data-s');
+    var b = Fund.ladder(stressed)[i], r = Fund.meet(pct, strat, stressed);
+    tip.innerHTML = '<b>' + b.id + '</b> · ' + b.name +
+      '<br><span class="r">' + b.pct + '% of the fund · ' + b.positions + ' lines</span>' +
+      '<br><span class="r">sells in</span> <b>' + dayWord(b.days) + '</b>' +
+      ' &nbsp; <span class="r">impact</span> <b>' + b.bps + ' bps</b>' +
+      '<br><span class="r">sold here</span> <b>' + r.sold[i].toFixed(1) + '%</b> of the fund' +
+      '<br><span class="r">still held</span> <b>' + r.remaining[i].toFixed(1) + '%</b>';
+    tip.hidden = false;
+    tip.style.left = Math.min(window.innerWidth - 270, e.clientX + 14) + 'px';
+    tip.style.top = Math.max(8, e.clientY - 20) + 'px';
+  });
+  $('#chartBook').addEventListener('pointerleave', function () { tip.hidden = true; });
+
+  /* ---- run the full take ------------------------------------------ */
+  var raf = null, runBtn = $('#runBtn');
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = null; runBtn.textContent = '▶ Run the full take'; } }
+  runBtn.addEventListener('click', function () {
+    if (raf) { stop(); return; }
+    runBtn.textContent = '■ Stop';
+    var t0 = performance.now(), HOLD = 2000, SWEEP = 8000, PAUSE = 1400;
+    var A = HOLD, B = A + SWEEP, C = B + PAUSE, D = C + SWEEP, E2 = D + PAUSE;
+
+    /* every frame asserts the state it wants, so a dropped frame cannot
+       leave the take stuck in the wrong market */
+    function want(st, p) { if (stressed !== st) setMarket(st); setPct(p); }
+
+    want(false, 0);
+    (function frame(t) {
+      var e = (t || performance.now()) - t0;
+      if (e < A)       want(false, 0);
+      else if (e < B)  want(false, ((e - A) / SWEEP) * XMAX);
+      else if (e < C)  want(false, XMAX);
+      else if (e < D)  want(true,  ((e - C) / SWEEP) * XMAX);
+      else if (e < E2) want(true,  XMAX);
+      else { want(false, 20); stop(); return; }
+      raf = requestAnimationFrame(frame);
+    })(t0);
+  });
+
+  window.addEventListener('resize', function () { if (!$('#panel-fund').hidden) { drawBook(); drawLeft(); } });
+  draw();
+})();
+</script>
+</body>
+</html>
